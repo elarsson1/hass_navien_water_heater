@@ -84,7 +84,6 @@ class NavilinkConnect():
     async def _close_client(self):
         """Close the connection opened by a start attempt that did not complete."""
         if self.client:
-            self.client.onOffline = lambda: None
             try:
                 await self.loop.run_in_executor(None,self.client.disconnect)
             except Exception as e:
@@ -173,6 +172,9 @@ class NavilinkConnect():
             self.client.configureConnectDisconnectTimeout(5)
             self.client.onOffline=self._on_offline
             self.client.onOnline=self._on_online
+            # A disconnect of the previous client sets this too; left set, it would
+            # drop the new connection as soon as _start() waits for it.
+            self.disconnect_event.clear()
             await self.loop.run_in_executor(None,self.client.connect)
             await self._subscribe_to_topics()
             if not len(self.channels):
